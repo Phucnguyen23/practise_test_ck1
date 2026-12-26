@@ -11,7 +11,7 @@
 <script>
 /* ============ PHẦN GIÁO VIÊN CHỈNH ============ */
 const SHEET_URL = "https://script.google.com/macros/s/AKfycbxW3mjM6-FIZH5J7PqddysGDHLD0GcFO5omNHZP8wr8X5HTYIuLJmLTngCyRGQ0JLjS/exec"; // dán link Web app của Apps Script vào giữa 2 dấu "
-const VERSION = "2";                     // đổi số này mỗi khi thay file lop4.js hoặc lop5.js
+const VERSION = "3";                     // đổi số này mỗi khi thay file lop4.js hoặc lop5.js
 /* ============================================== */
 </script>
 <style>
@@ -86,7 +86,7 @@ select.in{padding-right:6px}.dl{margin:10px 0;font-size:18px;line-height:1.5}.dl
 .box{display:flex;flex-wrap:wrap;gap:6px 14px;font-weight:800;font-size:18px;background:var(--tim2);border-radius:12px;padding:10px 14px}
 .fill{font-size:19px;font-weight:700;line-height:1.5;margin-top:8px}.fill .in{margin:5px 0;text-transform:none}
 .line{align-items:center;min-height:64px;margin:10px 0}.line .end{font-size:24px;font-weight:800}.tile.lt{min-width:48px;padding:6px 0;font-size:22px}
-.tiles:empty{display:none}
+.tiles:not(.line):empty{display:none}
 .rv{border-bottom:2px solid var(--line);padding:12px 0}.rv:last-child{border:0}.rv p{margin:4px 0}.rv ul{margin:4px 0;padding-left:20px}
 .rv .note{background:#fff6cf;border-radius:10px;padding:8px 11px}
 details{margin-top:6px}summary{font-weight:800;color:var(--tim);min-height:44px;display:flex;align-items:center;cursor:pointer}summary::before{content:"▸ "}details[open] summary::before{content:"▾ "}
@@ -102,6 +102,24 @@ details{margin-top:6px}summary{font-weight:800;color:var(--tim);min-height:44px;
 .bd{position:absolute;right:6px;bottom:6px;width:52px;height:52px;border-radius:50%;background:var(--do);color:#fff;border:3px solid #fff;display:grid;place-items:center;font:800 30px "Baloo 2",system-ui}
 .by{text-align:center;font-size:14px;font-weight:600;margin:20px 0 0}
 dialog{border:2px solid var(--tim);border-radius:16px;padding:18px;max-width:330px;width:88%;color:var(--ink)}dialog::backdrop{background:#22124fb0}
+@media(min-width:900px){
+#app{max-width:720px;padding-top:28px;font-size:19px}
+#app.wide{max-width:1120px}
+h1{font-size:40px}h2{font-size:30px}h3{font-size:23px}
+.wide .foot>div{max-width:720px}
+.wide .its{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;margin-top:14px}
+.wide .item{margin:0;padding:18px 20px}
+.wide .k-num,.wide .k-gap{display:block}
+.wide .rd{display:grid;grid-template-columns:1.1fr 1fr;gap:22px;align-items:start;margin-top:14px}
+.wide .rd .its{grid-template-columns:1fr;margin:0}
+.wide .pass{top:20px;max-height:calc(100vh - 130px);margin:0;padding:24px 28px;font-size:27px;line-height:1.65}
+.hd .stem,.fill{font-size:23px}.opt,.two .tx,.tile{font-size:21px}.in{font-size:21px;min-height:56px}
+.dl,.box{font-size:24px}.dl select{font-size:22px;min-width:160px}
+.pic{max-height:260px}
+.pics{grid-template-columns:repeat(5,1fr);gap:14px}.pc{height:190px}.nn{font-size:22px}.nn b{font-size:27px}
+.opt:hover,.pick:hover,.pc:hover,.tile:hover{border-color:var(--do)}
+details p{font-size:22px;line-height:1.6}
+}
 </style>
 </head>
 <body>
@@ -121,7 +139,7 @@ const grade=()=>khoiOf(me.lop);
 // mã máy: để hai em trùng tên ở hai máy khác nhau không bị gộp chung điểm
 let dev=load("dev",null);if(!dev){dev=(Math.random().toString(36)+"000000").slice(2,8);save("dev",dev)}
 const pkey=()=>[me.lop,norm(me.ten)].join("_");
-function page(h){stop();app.innerHTML=h;scrollTo(0,0)}
+function page(h,c){stop();app.className=c||"";app.innerHTML=h;scrollTo(0,0)}
 
 /* ===== ÂM THANH ===== */
 let snd=null,sndBtn=null;const urls={};
@@ -193,7 +211,7 @@ function step(){
   const i=W.at,q=L.qs[i],A=W.ans[i],n=L.qs.length;t0=Date.now();
   const S=W.ans.map((_,j)=>{const c=cq(W,j);return`<button data-g="${j}" class="${c===L.qs[j].it.length?"full":c?"part":""} ${j===i?"cur":""}" aria-label="Phần ${j+1}"><i></i></button>`}).join("");
   let h="";
-  if(q.ps)h+=`<div class="pass" lang="en" tabindex="0">${esc(q.ps)}</div>`;
+  if(q.ps)h+=`<div class="pass" lang="en" tabindex="0">${esc(q.ps)}</div><div class="its">`;else h+=`<div class="its k-${q.k}">`;
   if(q.k==="num")h+=`<div class="plays"><div>${q.au.map((a,j)=>`<button class="play" data-au="${a}" aria-label="Nghe câu ${j+1}">🔊${j+1}</button>`).join("")}</div></div>`;
   if(q.k==="gap"){h+=`<div class="box" lang="en">${q.box.map(b=>`<span>${b}</span>`).join("")}</div><div class="item" lang="en">${q.ln.map(([w,t])=>`<p class="dl"><b>${w}:</b> ${esc(t).replace(/\{(\d)\}/g,(_,j)=>`<select class="in" data-i="${j}" aria-label="Chỗ trống ${+j+1}"><option value="">(${+j+1}) ……</option>${q.box.map(b=>`<option${A[j]===b?" selected":""}>${b}</option>`).join("")}</select>`)}</p>`).join("")}</div>`}
   else if(q.k==="num")h+=`<p id="nn" class="nn" role="status"></p><div class="pics">${q.it.map((x,j)=>`<button class="pc" data-p="${j}"><img src="${x.g}" alt="Tranh ${"ABCDE"[j]}"><span class="lt2">${"ABCDE"[j]}</span><span class="bd" hidden></span></button>`).join("")}</div>`;
@@ -207,8 +225,8 @@ function step(){
     if(q.k==="ord"||q.k==="let")b=`<div class="hd">${N}<b>${q.k==="ord"?"Xếp thành câu":"Xếp thành từ"}</b></div>${im(x,"Tranh câu "+(j+1))}<div data-t="${j}"></div>`;
     return`<div class="item">${b}</div>`}).join("");
   page(`<div class="top"><button class="back" id="bk">Nghỉ</button><div class="steps">${S}</div></div>
-  <h2>Question ${i+1}. ${esc(q.t)}</h2><p style="margin:4px 0;font-weight:600">${esc(q.vi)}</p>${h}
-  <div class="foot"><div>${i?'<button class="btn alt" id="pv">‹ Trước</button>':""}<button class="btn" id="nx">${i<n-1?"Tiếp theo ›":"Nộp bài"}</button></div></div>`);
+  <h2>Question ${i+1}. ${esc(q.t)}</h2><p style="margin:4px 0;font-weight:600">${esc(q.vi)}</p><div class="${q.ps?"rd":""}">${h}</div></div>
+  <div class="foot"><div>${i?'<button class="btn alt" id="pv">‹ Trước</button>':""}<button class="btn" id="nx">${i<n-1?"Tiếp theo ›":"Nộp bài"}</button></div></div>`,"wide");
   const mark=()=>{const c=cq(W,i),b=$(`[data-g="${i}"]`);b.className=(c===q.it.length?"full":c?"part":"")+" cur";keep()};
   $("#bk").onclick=()=>{keep();home()};
   $$("[data-g]").forEach(b=>b.onclick=()=>{keep();W.at=+b.dataset.g;step()});
