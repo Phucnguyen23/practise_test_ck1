@@ -11,7 +11,7 @@
 <script>
 /* ============ PHẦN GIÁO VIÊN CHỈNH ============ */
 const SHEET_URL = "https://script.google.com/macros/s/AKfycbxW3mjM6-FIZH5J7PqddysGDHLD0GcFO5omNHZP8wr8X5HTYIuLJmLTngCyRGQ0JLjS/exec"; // dán link Web app của Apps Script vào giữa 2 dấu "
-const VERSION = "1";                     // đổi số này mỗi khi thay file lop4.js hoặc lop5.js
+const VERSION = "2";                     // đổi số này mỗi khi thay file lop4.js hoặc lop5.js
 /* ============================================== */
 </script>
 <style>
@@ -93,6 +93,13 @@ details{margin-top:6px}summary{font-weight:800;color:var(--tim);min-height:44px;
 .vt{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px}.vt b{color:var(--tim)}
 .qs{display:grid;grid-template-columns:1fr auto;gap:4px 10px}.qs b:nth-child(even){color:var(--do);text-align:right}
 .miss .pic{max-height:130px;width:auto;max-width:70%}
+.nn{margin:10px 0 0;font-weight:700}.nn b{color:var(--do);font-size:20px}
+.pics{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:8px 0}
+.pc{position:relative;height:116px;padding:6px;border:2px solid var(--tim);border-radius:14px;background:#fff;overflow:hidden}
+.pc img{width:100%;height:100%;object-fit:contain;border-radius:8px;display:block;pointer-events:none}
+.pc.on{border-color:var(--do);box-shadow:0 0 0 2px var(--do)}
+.lt2{position:absolute;left:6px;top:6px;background:#fff;border:2px solid var(--tim);color:var(--tim);border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-weight:800;font-size:15px}
+.bd{position:absolute;right:6px;bottom:6px;width:52px;height:52px;border-radius:50%;background:var(--do);color:#fff;border:3px solid #fff;display:grid;place-items:center;font:800 30px "Baloo 2",system-ui}
 .by{text-align:center;font-size:14px;font-weight:600;margin:20px 0 0}
 dialog{border:2px solid var(--tim);border-radius:16px;padding:18px;max-width:330px;width:88%;color:var(--ink)}dialog::backdrop{background:#22124fb0}
 </style>
@@ -187,13 +194,13 @@ function step(){
   const S=W.ans.map((_,j)=>{const c=cq(W,j);return`<button data-g="${j}" class="${c===L.qs[j].it.length?"full":c?"part":""} ${j===i?"cur":""}" aria-label="Phần ${j+1}"><i></i></button>`}).join("");
   let h="";
   if(q.ps)h+=`<div class="pass" lang="en" tabindex="0">${esc(q.ps)}</div>`;
-  if(q.k==="num")h+=`<div class="plays"><b>Bấm số để nghe</b><div>${q.au.map((a,j)=>`<button class="play" data-au="${a}" aria-label="Nghe câu ${j+1}">🔊${j+1}</button>`).join("")}</div></div>`;
+  if(q.k==="num")h+=`<div class="plays"><div>${q.au.map((a,j)=>`<button class="play" data-au="${a}" aria-label="Nghe câu ${j+1}">🔊${j+1}</button>`).join("")}</div></div>`;
   if(q.k==="gap"){h+=`<div class="box" lang="en">${q.box.map(b=>`<span>${b}</span>`).join("")}</div><div class="item" lang="en">${q.ln.map(([w,t])=>`<p class="dl"><b>${w}:</b> ${esc(t).replace(/\{(\d)\}/g,(_,j)=>`<select class="in" data-i="${j}" aria-label="Chỗ trống ${+j+1}"><option value="">(${+j+1}) ……</option>${q.box.map(b=>`<option${A[j]===b?" selected":""}>${b}</option>`).join("")}</select>`)}</p>`).join("")}</div>`}
+  else if(q.k==="num")h+=`<p id="nn" class="nn" role="status"></p><div class="pics">${q.it.map((x,j)=>`<button class="pc" data-p="${j}"><img src="${x.g}" alt="Tranh ${"ABCDE"[j]}"><span class="lt2">${"ABCDE"[j]}</span><span class="bd" hidden></span></button>`).join("")}</div>`;
   else h+=q.it.map((x,j)=>{
-    const N=no(q.k==="num"?"ABCDE"[j]:j+1),st=x.q?`<p class="stem" lang="en">${esc(x.q)}</p>`:"";let b="";
+    const N=no(j+1),st=x.q?`<p class="stem" lang="en">${esc(x.q)}</p>`:"";let b="";
     const au=x.au!=null?pbtn(x.au,"Nghe"):"";
     if(q.k==="tick")b=`<div class="hd" style="align-items:center">${N}${au}</div>${im(x,"Tranh câu "+(j+1))}<div class="two">${["✓","✗"].map(o=>`<button class="pick ${A[j]===o?"on":""}" data-i="${j}" data-v="${o}" aria-label="${o==="✓"?"Đúng":"Sai"}">${o}</button>`).join("")}</div>`;
-    if(q.k==="num")b=`<div class="row">${N}${im(x,"Tranh "+"ABCDE"[j])}</div><div class="nums">${q.au.map((_,m)=>`<button class="pick ${A[j]===String(m+1)?"on":""}" data-i="${j}" data-v="${m+1}">${m+1}</button>`).join("")}</div>`;
     if(q.k==="mc"){const tf=x.o[0]==="True";b=`<div class="hd">${N}<div>${au}${st}</div></div>${tf?`<div class="two">${x.o.map(o=>`<button class="pick tx ${A[j]===o?"on":""}" data-i="${j}" data-v="${o}">${o}</button>`).join("")}</div>`:x.o.map((o,m)=>`<button class="opt ${A[j]==="ABC"[m]?"on":""}" data-i="${j}" data-v="${"ABC"[m]}" lang="en"><i>${"ABC"[m]}</i><span>${esc(o)}</span></button>`).join("")}`}
     if(q.k==="mat")b=`<div class="hd">${N}${st}</div><select class="in" data-i="${j}" style="margin-top:8px" aria-label="Câu trả lời ${j+1}"><option value="">Chọn câu trả lời</option>${q.o.map((o,m)=>`<option value="${"ABCDEF"[m]}"${A[j]==="ABCDEF"[m]?" selected":""}>${"ABCDEF"[m]}. ${esc(o)}</option>`).join("")}</select>`;
     if(q.k==="wr")b=`<div class="hd">${N}<div>${au}${st}</div></div>${im(x,"Tranh câu "+(j+1))}<div class="fill" lang="en">${x.f.map((f,m)=>esc(f.replace(/\}\.$/,"}")).replace("{0}",`<input class="in" data-i="${j}" data-m="${m}" maxlength="120" autocomplete="off" autocorrect="off" autocapitalize="${x.full?"sentences":"none"}" spellcheck="false" aria-label="Câu trả lời ${j+1}" value="${esc((A[j]||[])[m]||"")}">`).replace("{1}",`<input class="in" data-i="${j}" data-m="${m}" maxlength="120" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="Câu trả lời ${j+1}, ý 2" value="${esc((A[j]||[])[m]||"")}">`)).join(" ")}</div>`;
@@ -211,8 +218,12 @@ function step(){
     if(m){const w=W.ans.map((_,j)=>cq(W,j)<L.qs[j].it.length?j+1:0).filter(Boolean);tell(`Em còn ${m} câu chưa làm, ở Question ${w.join(", ")}. Em muốn nộp luôn không?`,submit,"Nộp luôn")}
     else tell("Em đã làm hết rồi. Nộp bài nhé?",submit,"Nộp bài")};
   $$("button[data-v]").forEach(b=>b.onclick=()=>{const j=+b.dataset.i,v=b.dataset.v;
-    if(q.k==="num")A.forEach((a,m)=>{if(a===v&&m!==j)A[m]=null});
     A[j]=v;$$("button[data-v]").forEach(y=>{const on=A[+y.dataset.i]===y.dataset.v;y.classList.toggle("on",on);y.setAttribute("aria-pressed",on)});mark()});
+  // nghe và đánh số: chạm tranh thì hiện số nhỏ nhất chưa dùng, chạm lại thì xoá số
+  if(q.k==="num"){const nxt=()=>q.au.map((_,m)=>String(m+1)).find(v=>!A.includes(v)),draw=()=>{const n=nxt();
+      $$("[data-p]").forEach(b=>{const v=A[+b.dataset.p],d=b.querySelector(".bd");d.hidden=!v;d.textContent=v||"";b.classList.toggle("on",!!v);b.setAttribute("aria-label","Tranh "+"ABCDE"[+b.dataset.p]+(v?", số "+v:", chưa có số"))});
+      $("#nn").innerHTML=n?`Nghe câu <b>${n}</b>, rồi chạm vào tranh đúng`:"Xong! Muốn đổi thì chạm lại vào tranh."};
+    $$("[data-p]").forEach(b=>b.onclick=()=>{const j=+b.dataset.p;A[j]=A[j]?null:nxt()||null;draw();mark()});draw()}
   $$("select").forEach(s=>s.onchange=()=>{A[+s.dataset.i]=s.value||null;mark()});
   $$("input[data-m]").forEach(s=>{s.oninput=()=>{const j=+s.dataset.i;A[j]=A[j]||[];A[j][+s.dataset.m]=s.value;mark()};s.onkeydown=e=>{if(e.key==="Enter")s.blur()}});
   $$("[data-t]").forEach(d=>{const j=+d.dataset.t,x=q.it[j],lt=q.k==="let"?" lt":"";
