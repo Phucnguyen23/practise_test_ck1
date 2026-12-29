@@ -11,7 +11,7 @@
 <script>
 /* ============ PHẦN GIÁO VIÊN CHỈNH ============ */
 const SHEET_URL = "https://script.google.com/macros/s/AKfycbxW3mjM6-FIZH5J7PqddysGDHLD0GcFO5omNHZP8wr8X5HTYIuLJmLTngCyRGQ0JLjS/exec"; // dán link Web app của Apps Script vào giữa 2 dấu "
-const VERSION = "8";                     // đổi số này mỗi khi thay các file lop…js
+const VERSION = "9";                     // đổi số này mỗi khi thay các file lop…js
 /* ============================================== */
 </script>
 <style>
@@ -105,8 +105,8 @@ details{margin-top:6px}summary{font-weight:800;color:var(--tim);min-height:44px;
 .lt2{position:absolute;left:6px;top:6px;background:#fff;border:2px solid var(--tim);color:var(--tim);border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-weight:800;font-size:15px}
 .bd{position:absolute;right:6px;bottom:6px;width:52px;height:52px;border-radius:50%;background:var(--do);color:#fff;border:3px solid #fff;display:grid;place-items:center;font:800 30px "Baloo 2",system-ui}
 .by{text-align:center;font-size:14px;font-weight:600;margin:20px 0 0}
-#app.lg{box-sizing:border-box;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
-.lg .by{margin-top:auto;padding-top:20px}
+#app.lg,#app.hompg{box-sizing:border-box;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.lg .by,.hompg .by{margin-top:auto;padding-top:20px}
 .ulog label:first-child{margin-top:0}
 dialog{border:2px solid var(--tim);border-radius:16px;padding:18px;max-width:330px;width:88%;color:var(--ink)}dialog::backdrop{background:#22124fb0}
 @media(min-width:900px){
@@ -290,7 +290,7 @@ function home(){
   <p>Bài làm được tự lưu, em nghỉ giữa chừng rồi vào làm tiếp được.</p>
   ${sv?`<button class="btn" id="res">Làm tiếp (đã làm ${done}/${m} câu)</button>`:`<button class="btn" id="st">Bắt đầu làm bài</button>`}
   ${last?'<button class="btn alt" id="old">Xem lại kết quả lần trước</button>':""}</div>
-  ${h.length?`<div class="card"><h3>Điểm của em</h3>${h.map((d,i)=>`<p style="margin:4px 0">${nameOf(i+1)}: <b class="r" style="font-size:20px">${fmt(d)}</b> / ${fmt(full())}</p>`).join("")}</div>`:""}${BY}`);
+  ${h.length?`<div class="card"><h3>Điểm của em</h3>${h.map((d,i)=>`<p style="margin:4px 0">${nameOf(i+1)}: <b class="r" style="font-size:20px">${fmt(d)}</b> / ${fmt(full())}</p>`).join("")}</div>`:""}${BY}`,"hompg");
   $("#chg").onclick=login;
   if($("#st"))$("#st").onclick=begin;
   if($("#res"))$("#res").onclick=()=>reopen(sv,()=>{W=sv;step()});
