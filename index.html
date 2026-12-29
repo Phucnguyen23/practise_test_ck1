@@ -11,7 +11,7 @@
 <script>
 /* ============ PHẦN GIÁO VIÊN CHỈNH ============ */
 const SHEET_URL = "https://script.google.com/macros/s/AKfycbxW3mjM6-FIZH5J7PqddysGDHLD0GcFO5omNHZP8wr8X5HTYIuLJmLTngCyRGQ0JLjS/exec"; // dán link Web app của Apps Script vào giữa 2 dấu "
-const VERSION = "7";                     // đổi số này mỗi khi thay các file lop…js
+const VERSION = "8";                     // đổi số này mỗi khi thay các file lop…js
 /* ============================================== */
 </script>
 <style>
@@ -105,6 +105,9 @@ details{margin-top:6px}summary{font-weight:800;color:var(--tim);min-height:44px;
 .lt2{position:absolute;left:6px;top:6px;background:#fff;border:2px solid var(--tim);color:var(--tim);border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-weight:800;font-size:15px}
 .bd{position:absolute;right:6px;bottom:6px;width:52px;height:52px;border-radius:50%;background:var(--do);color:#fff;border:3px solid #fff;display:grid;place-items:center;font:800 30px "Baloo 2",system-ui}
 .by{text-align:center;font-size:14px;font-weight:600;margin:20px 0 0}
+#app.lg{box-sizing:border-box;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.lg .by{margin-top:auto;padding-top:20px}
+.ulog label:first-child{margin-top:0}
 dialog{border:2px solid var(--tim);border-radius:16px;padding:18px;max-width:330px;width:88%;color:var(--ink)}dialog::backdrop{background:#22124fb0}
 @media(min-width:900px){
 #app{max-width:720px;padding-top:28px;font-size:19px}
@@ -257,15 +260,15 @@ const BY='<p class="by">Thực hiện: Nguyễn Quang Phúc</p>';
 const lopOf=v=>v.normalize("NFC").toUpperCase().replace(/LỚP|LOP/g,"").replace(/\s+/g,"").slice(0,20);
 const khoiOf=l=>{const m=String(l).match(/\d/);return m&&(m[0]==="4"||m[0]==="5")?+m[0]:0};
 function login(){
-  page(`<h1>Ôn tập Tiếng Anh</h1><div class="g3"><div class="card"><h2>Em là ai?</h2>
-  <label for="ten">Tên của em</label><input class="in" id="ten" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="next" value="${me?esc(me.ten):""}">
-  <label for="lop">Lớp</label><input class="in" id="lop" maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="Ví dụ: 4A hoặc 5C" value="${me?esc(me.lop):""}">
+  page(`<h1>Ôn tập Tiếng Anh cuối&nbsp;kì&nbsp;1</h1><div class="g3"><div class="card ulog">
+  <label for="ten" lang="en">Name</label><input class="in" id="ten" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="next" value="${me?esc(me.ten):""}">
+  <label for="lop" lang="en">Class</label><input class="in" id="lop" maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" value="${me?esc(me.lop):""}">
   <p class="err" id="err" role="alert" hidden></p><button class="btn" id="go">Vào làm bài</button></div>
   <div class="card"><h3>Điểm từng kĩ năng</h3><table class="pt"><tr><th></th><th>Nghe</th><th>Đọc</th><th>Viết</th><th>Nói</th></tr><tr data-k="4"><td>Lớp 4</td><td>3</td><td>2,5</td><td>2,5</td><td>2</td></tr><tr data-k="5"><td>Lớp 5</td><td>2,5</td><td>2,5</td><td>2,5</td><td>2,5</td></tr></table><p class="nt">Bài này có Nghe, Đọc, Viết. Mỗi câu đúng được 0,25 điểm. Điểm Nói không tính trong bài này.</p></div></div>${BY}`,"lg");
   const hi=()=>$$("[data-k]").forEach(t=>t.classList.toggle("on",+t.dataset.k===khoiOf(lopOf($("#lop").value))));$("#lop").oninput=hi;hi();
   const go=()=>{
     const ten=$("#ten").value.replace(/\s+/g," ").trim(),lop=lopOf($("#lop").value);
-    const e=!ten?"Em điền tên nhé.":!khoiOf(lop)?"Em điền lớp có số 4 hoặc số 5 nhé, ví dụ 4A.":"";
+    const e=!ten?"Em điền tên nhé.":!khoiOf(lop)?"Em điền lớp có số 4 hoặc số 5 nhé.":"";
     if(e){$("#err").textContent=e;$("#err").hidden=false;return}
     me={lop,ten};save("me",me);enter()};
   $("#go").onclick=go;
