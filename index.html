@@ -11,7 +11,7 @@
 <script>
 /* ============ PHẦN GIÁO VIÊN CHỈNH ============ */
 const SHEET_URL = "https://script.google.com/macros/s/AKfycbxW3mjM6-FIZH5J7PqddysGDHLD0GcFO5omNHZP8wr8X5HTYIuLJmLTngCyRGQ0JLjS/exec"; // dán link Web app của Apps Script vào giữa 2 dấu "
-const VERSION = "10";                     // đổi số này mỗi khi thay các file lop…js
+const VERSION = "11";                     // đổi số này mỗi khi thay các file lop…js
 /* ============================================== */
 </script>
 <style>
@@ -203,7 +203,7 @@ const getBanks=a=>Promise.all(a.map(getBank));
 const enter=()=>wait(()=>getBank(1),home);
 
 /* ===== TẠO ĐỀ =====
- Lần 1, 2, 3: đề 1, đề 2, đề 3. Lần 4 trở đi: trộn ba đề.
+ Làm lần lượt đề 1 đến đề 8 (bỏ qua đề đã làm), xong cả 8 đề thì trộn. Mỗi bài trộn lấy câu từ 4 đề.
  Mỗi câu đúng 0,25 điểm. Question 1-3 nghe, 4-6 đọc, 7-9 viết; mỗi Question có 4 hoặc 2 câu.
  Một đề là danh sách {b:[bộ đề, Question gốc], it:[[bộ đề, Question, câu],…], n:[số thứ tự nghe]} */
 const MARK=.25,NOI={4:2,5:2.5},SKILL=["Nghe","Đọc","Viết"];
@@ -217,27 +217,31 @@ function part(b,q,ids){ // giữ thứ tự gốc của bài
   if(Q.k==="num"){const s=ids.map(i=>+Q.it[i].a).sort((x,y)=>x-y);o.n=ids.map(i=>s.indexOf(+Q.it[i].a)+1)}
   return o}
 const some=(b,q,n)=>part(b,q,shuf(bank(b).qs[q].it.map((_,i)=>i)).slice(0,n).sort((x,y)=>x-y));
+// từ khoá của các câu "Listen and number" trong đề cũ (đề mới ghi sẵn trong bài), để một bài trộn không có hai tranh cùng nghĩa
+const KW={"4_1_1":[["get up"],["breakfast"],["bike","swim"],["cook","piano"],["to school"]],"5_1_0":[["surf"],["bike","read"],["read","violin"],["water"],["shopping"]],
+  "5_2_1":[["pencils"],["bags"],["pictures"],["rulers"]],"5_3_1":[["cartoons"],["walk"],["water"],["violin"]]};
 function blend(src,n){ // trộn câu cùng dạng của các đề, bỏ câu trùng đáp án
   const seen=new Set,it=[];
-  for(const t of shuf(src.flatMap(([b,q])=>bank(b).qs[q].it.map((_,i)=>[b,q,i])))){const x=bank(t[0]).qs[t[1]].it[t[2]],k=bank(t[0]).qs[t[1]].k,key=k==="ord"||k==="let"||k==="wr"&&!x.open?norm(x.a):t.join();
-    if(!seen.has(key)&&it.length<n){seen.add(key);it.push(t)}}
+  for(const t of shuf(src.flatMap(([b,q])=>bank(b).qs[q].it.map((_,i)=>[b,q,i])))){const x=bank(t[0]).qs[t[1]].it[t[2]],k=bank(t[0]).qs[t[1]].k,
+      keys=k==="num"?x.kw||(KW[[grade(),t[0],t[1]].join("_")]||[])[t[2]]||[t.join()]:[k==="ord"||k==="let"||k==="wr"&&!x.open?norm(x.a):t.join()];
+    if(it.length<n&&!keys.some(v=>seen.has(v))){keys.forEach(v=>seen.add(v));it.push(t)}}
   const o={b:src[0],it,mix:1};
   if(bank(src[0][0]).qs[src[0][1]].k==="num")o.n=shuf(it.map((_,i)=>i+1));
   return o}
-function makeTest(no){
+const LAST=8; // số đề có sẵn
+function makeTest(no,A){
   const g=grade();
   if(no===1)return TEST1[g].map((ids,q)=>part(1,q,ids));
-  if(no===2||no===3)return bank(no).qs.map((q,i)=>part(no,i,q.it.map((_,j)=>j)));
-  const S=([b,q],n)=>some(b,q,n);
-  const B=(...src)=>blend(src,4),B2=(...src)=>blend(src,2);
-  return g===4?[
-    B([1,0],[2,1],[3,1]),one([()=>B([1,1],[3,0]),()=>B([1,2],[3,2])])(),S(one([[2,0],[2,2]]),4),
-    S(one([[1,3],[1,4],[3,4]]),4),S(one([[2,3],[2,4],[3,3]]),4),S(one([[1,5],[2,5],[3,5]]),2),
-    B([1,6],[2,6],[3,6]),B([1,7],[2,7],[3,7]),B2([1,8],[2,8],[3,8])
-  ]:[
-    B([1,0],[2,1],[3,1]),one([()=>S([1,1],4),()=>B([2,0],[3,0])])(),one([()=>B2([1,2],[2,2]),()=>S([3,2],2)])(),
-    S(one([[1,3],[2,3],[3,4]]),4),S(one([[1,4],[2,4],[3,3]]),4),S(one([[1,5],[2,5],[3,5]]),2),
-    B([1,6],[2,6],[3,6]),B([1,7],[2,7],[3,8]),B2([1,8],[2,8],[3,7])]}
+  if(no<=LAST)return bank(no).qs.map((q,i)=>part(no,i,q.it.map((_,j)=>j)));
+  // bài trộn: A là các đề đã tải. Nghe: mỗi Question một dạng khác nhau, trộn câu cùng dạng
+  const by={};A.forEach(b=>[0,1,2].forEach(q=>{const k=bank(b).qs[q].k;(by[k]=by[k]||[]).push([b,q])}));
+  const mk=(ks,n)=>{for(const k of shuf(ks))if(by[k]){for(let r=0;r<8;r++){const o=blend(by[k],n);if(o.it.length===n&&(k!=="tick"||new Set(o.it.map(([b,q,i])=>bank(b).qs[q].it[i].a)).size>1)){delete by[k];return o}}}};
+  const l3=g===4?null:mk(["mc","pic"],2),l1=mk(g===4?["tick","num","pic"]:["tick","num","wr"],4),l2=mk(g===4?["tick","num","pic","mc","wr"]:["tick","num","wr"],4),l=[l1,l2,l3||mk(["mc","wr","pic","tick","num"],4)];
+  // Đọc: hai bài 4 câu khác dạng nếu có, một bài 2 câu
+  const R=shuf(A.flatMap(b=>[[b,3],[b,4]])),r1=R[0],kd=([b,q])=>bank(b).qs[q].k+(bank(b).qs[q].ps?1:0),r2=R.slice(1).find(x=>kd(x)!==kd(r1))||R[1];
+  const W3=b=>g===5&&b===3;
+  return[...l,some(...r1,4),some(...r2,4),some(one(A),5,2),
+    blend(shuf(A.map(b=>[b,6])),4),blend(A.map(b=>[b,W3(b)?8:7]),4),blend(shuf(A.map(b=>[b,W3(b)?7:8])),2)]}
 const VI={ // lời dẫn khi trộn câu của các đề
   "4_8":["Look and write","Nhìn tranh, viết câu trả lời hoặc từ còn thiếu."],"5_6":["Look and write","Nhìn tranh, viết từ còn thiếu."],"5_8":["Answer the questions","Viết hoặc viết tiếp câu trả lời."]};
 function openTest(spec){ // dựng đề từ danh sách câu
@@ -277,12 +281,16 @@ function login(){
 const total=()=>L.qs.reduce((a,q)=>a+q.it.length,0);
 const fmt=d=>String(Math.round(d*100)/100).replace(".",",");
 const full=()=>10-NOI[grade()];
-const nameOf=no=>"Bài test "+no;
-function begin(){const no=load("hist2_"+pkey(),[]).length+1;
-  wait(()=>getBanks(no===1?[1]:no<4?[1,no]:[1,2,3]),()=>{const spec=makeTest(no);openTest(spec);W={no,spec,at:0,ms:0,ans:L.qs.map(q=>q.it.map(()=>null))};step()})}
+const nameOf=no=>no?"Bài test "+no+(no>LAST?" (trộn)":""):"Bài trộn";
+// số bài của từng lần đã làm. Lần làm từ trước khi có đề 4 đến 8: lần 1, 2, 3 là đề 1, 2, 3, còn lại là bài trộn (0)
+const nosOf=()=>{const n=load("nos_"+pkey(),[]);return load("hist2_"+pkey(),[]).map((_,i)=>n[i]!=null?n[i]:i<3?i+1:0)};
+const nextNo=()=>{const n=nosOf();for(let k=1;k<=LAST;k++)if(!n.includes(k))return k;return LAST+1+n.filter(x=>x>LAST).length};
+const noOf=w=>w.no<=LAST&&w.spec.some(o=>o.mix)?0:w.no; // bài trộn kiểu cũ
+function begin(){const no=nextNo(),A=no>LAST?[1,...shuf([2,3,4,5,6,7,8]).slice(0,3)]:[...new Set([1,no])];
+  wait(()=>getBanks(A),()=>{const spec=makeTest(no,A);openTest(spec);W={no,spec,at:0,ms:0,ans:L.qs.map(q=>q.it.map(()=>null))};step()})}
 function reopen(w,go){wait(()=>getBanks([...new Set([1,...w.spec.flatMap(o=>[o.b[0],...o.it.map(t=>t[0])])])]),()=>{openTest(w.spec);go()})}
 function home(){
-  t0=0;const sv=load("work2_"+pkey(),null),h=load("hist2_"+pkey(),[]),q=load("queue2",[]),last=load("last2_"+pkey(),null),no=sv?sv.no:h.length+1;
+  t0=0;const sv=load("work2_"+pkey(),null),h=load("hist2_"+pkey(),[]),q=load("queue2",[]),last=load("last2_"+pkey(),null),no=sv?noOf(sv):nextNo(),ns=nosOf();
   const m=grade()===4?32:30,done=sv?sv.ans.flat().filter(a=>Array.isArray(a)?a.some(v=>v!=null&&v!==""):a!=null&&a!=="").length:0;
   page(`<div class="who"><b>${esc(me.ten)}<br>Lớp ${esc(me.lop)}</b><button class="link" id="chg">Đổi bạn khác</button></div>
   <h1>Tiếng Anh ${grade()}</h1><h3>Ôn tập kiểm tra cuối học kì 1</h3>
@@ -291,7 +299,7 @@ function home(){
   <p>Bài làm được tự lưu, em nghỉ giữa chừng rồi vào làm tiếp được.</p>
   ${sv?`<button class="btn" id="res">Làm tiếp (đã làm ${done}/${m} câu)</button>`:`<button class="btn" id="st">Bắt đầu làm bài</button>`}
   ${last?'<button class="btn alt" id="old">Xem lại kết quả lần trước</button>':""}</div>
-  ${h.length?`<div class="card"><h3>Điểm của em</h3>${h.map((d,i)=>`<p style="margin:4px 0">${nameOf(i+1)}: <b class="r" style="font-size:20px">${fmt(d)}</b> / ${fmt(full())}</p>`).join("")}</div>`:""}${BY}`,"hompg");
+  ${h.length?`<div class="card"><h3>Điểm của em</h3>${h.map((d,i)=>`<p style="margin:4px 0">${nameOf(ns[i])}: <b class="r" style="font-size:20px">${fmt(d)}</b> / ${fmt(full())}</p>`).join("")}</div>`:""}${BY}`,"hompg");
   $("#chg").onclick=login;
   if($("#st"))$("#st").onclick=begin;
   if($("#res"))$("#res").onclick=()=>reopen(sv,()=>{W=sv;step()});
@@ -322,7 +330,7 @@ function step(){
     if(q.k==="pic")b=`<div class="hd" style="align-items:center">${N}${au}</div><div class="p3">${x.ops.map((g,m)=>`<button class="pp ${A[j]==="ABC"[m]?"on":""}" data-i="${j}" data-v="${"ABC"[m]}" aria-label="Tranh ${"ABC"[m]}"><img src="${g}" alt=""><b>${"ABC"[m]}</b></button>`).join("")}</div>`;
     if(q.k==="mc"){const tf=x.o[0]==="True";b=`<div class="hd">${N}<div>${au}${st}</div></div>${tf?`<div class="two">${x.o.map(o=>`<button class="pick tx ${A[j]===o?"on":""}" data-i="${j}" data-v="${o}">${o}</button>`).join("")}</div>`:x.o.map((o,m)=>`<button class="opt ${A[j]==="ABC"[m]?"on":""}" data-i="${j}" data-v="${"ABC"[m]}" lang="en"><i>${"ABC"[m]}</i><span>${esc(o)}</span></button>`).join("")}`}
     if(q.k==="mat")b=`<div class="hd">${N}${st}</div><select class="in" data-i="${j}" style="margin-top:8px" aria-label="Câu trả lời ${j+1}"><option value="">Chọn câu trả lời</option>${q.o.map((o,m)=>`<option value="${"ABCDEF"[m]}"${A[j]==="ABCDEF"[m]?" selected":""}>${"ABCDEF"[m]}. ${esc(o)}</option>`).join("")}</select>`;
-    if(q.k==="wr")b=`<div class="hd">${N}<div>${au}${st}</div></div>${im(x,"Tranh câu "+(j+1))}<div class="fill" lang="en">${x.f.map((f,m)=>esc(f.replace(/\}\.$/,"}")).replace("{0}",`<input class="in" data-i="${j}" data-m="${m}" maxlength="120" autocomplete="off" autocorrect="off" autocapitalize="${x.full?"sentences":"none"}" spellcheck="false" aria-label="Câu trả lời ${j+1}" value="${esc((A[j]||[])[m]||"")}">`).replace("{1}",`<input class="in" data-i="${j}" data-m="${m}" maxlength="120" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="Câu trả lời ${j+1}, ý 2" value="${esc((A[j]||[])[m]||"")}">`)).join(/^[AB]:/.test(x.f[1]||"")?"<br>":" ")}</div>`;
+    if(q.k==="wr")b=`<div class="hd">${N}<div>${au}${st}</div></div>${im(x,"Tranh câu "+(j+1))}<div class="fill" lang="en">${x.f.map(f=>esc(f.replace(/\}\.$/,"}")).replace("{0}",`<input class="in" data-i="${j}" data-m="0" maxlength="120" autocomplete="off" autocorrect="off" autocapitalize="${x.full?"sentences":"none"}" spellcheck="false" aria-label="Câu trả lời ${j+1}" value="${esc((A[j]||[])[0]||"")}">`).replace("{1}",`<input class="in" data-i="${j}" data-m="1" maxlength="120" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="Câu trả lời ${j+1}, ý 2" value="${esc((A[j]||[])[1]||"")}">`)).join(/^[AB]:/.test(x.f[1]||"")?"<br>":" ")}</div>`;
     if(q.k==="ord"||q.k==="let")b=`<div class="hd">${N}<b>${q.k==="ord"?"Xếp thành câu":"Xếp thành từ"}</b></div>${im(x,"Tranh câu "+(j+1))}<div data-t="${j}"></div>`;
     return`<div class="item">${b}</div>`}).join("");
   page(`<div class="top"><button class="back" id="bk">Nghỉ</button><div class="steps">${S}</div></div>
@@ -357,14 +365,14 @@ function said(q,x,a){ // câu trả lời của học sinh dạng chữ
   if(!has(q,x,a)&&!(q.k==="wr"&&Array.isArray(a)&&a.some(v=>(v||"").trim())))return"(bỏ trống)";
   if(q.k==="ord")return a.map(t=>x.tl[t]).join(" ").replace(/ ,/g,",")+x.end;
   if(q.k==="let")return a.map(t=>x.tl[t]).join("");
-  if(q.k==="wr")return x.f.map((f,m)=>f.replace(/\{\d\}/,(a[m]||"…").trim())).join(" ").replace(/([.?!])\s*\.$/,"$1");
+  if(q.k==="wr")return x.f.map(f=>f.replace(/\{(\d)\}/,(_,m)=>(a[+m]||"…").trim())).join(" ").replace(/([.?!])\s*\.$/,"$1");
   if(q.k==="tick"||q.k==="gap"||q.k==="pic"||q.k==="mc"&&x.o[0]==="True")return a;
   return lab(q,x,a)}
 function lab(q,x,a){
   if(q.k==="mc"&&x.o[0]!=="True")return a+". "+x.o["ABC".indexOf(a)];
   if(q.k==="mat")return a+". "+q.o["ABCDEF".indexOf(a)];
   if(q.k==="num")return"số "+a;
-  if(q.k==="wr"&&!x.full&&!x.open&&!x.a.startsWith("They "))return x.f[0].replace("{0}",x.a);
+  if(q.k==="wr"&&!x.full&&!x.open&&!x.a.startsWith("They "))return x.f.find(f=>f.includes("{0}")).replace("{0}",x.a);
   return x.a}
 function right(q,x,a){
   if(!has(q,x,a))return false;
@@ -377,8 +385,8 @@ const byS=ok=>SKILL.map((n,s)=>{const a=ok.filter((_,i)=>L.qs[i].s===s).flat();r
 const lbl=(q,j)=>q.k==="num"?"ABCDE"[j]:j+1;
 function submit(){
   const ok=mark(W),sk=byS(ok),d=sk.reduce((a,x)=>a+x.ok,0)*MARK,rec={no:W.no,spec:W.spec,ans:W.ans,ok};
-  const h=load("hist2_"+pkey(),[]);h.push(d);save("hist2_"+pkey(),h);save("last2_"+pkey(),rec);save("work2_"+pkey(),null);
-  save("queue2",[...load("queue2",[]),{id:dev+Date.now().toString(36)+Math.random().toString(36).slice(2,8),lop:me.lop,ten:me.ten,no:W.no,q:ok.map(a=>a.filter(Boolean).length*MARK)}]);
+  const h=load("hist2_"+pkey(),[]);save("nos_"+pkey(),[...nosOf(),noOf(W)]);h.push(d);save("hist2_"+pkey(),h);save("last2_"+pkey(),rec);save("work2_"+pkey(),null);
+  save("queue2",[...load("queue2",[]),{id:dev+Date.now().toString(36)+Math.random().toString(36).slice(2,8),lop:me.lop,ten:me.ten,no:noOf(W)||LAST+1,q:ok.map(a=>a.filter(Boolean).length*MARK)}]);
   t0=0;W=null;score(rec,true)}
 function review(rec){ // gom kiến thức cần ôn theo Unit, Unit sai nhiều đứng trước
   const M={};L.qs.forEach((q,i)=>q.it.forEach((x,j)=>{if(!rec.ok[i][j])x.r.forEach(([u,w,p])=>{const m=M[u]=M[u]||{u,n:0,w:new Set,p:new Set};m.n++;w.forEach(v=>m.w.add(v));p.forEach(v=>m.p.add(v))})}));
@@ -388,7 +396,7 @@ function review(rec){ // gom kiến thức cần ôn theo Unit, Unit sai nhiều
 function score(rec,isNew){
   const sk=byS(rec.ok),d=sk.reduce((a,x)=>a+x.ok,0)*MARK,p=d/full();
   const say=p>=.9?"Xuất sắc!":p>=.7?"Em làm tốt lắm!":p>=.5?"Khá lắm, cố thêm chút nữa nhé!":"Em xem phân tích rồi thử lại nhé!";
-  page(`<h2 class="c">${esc(me.ten)}, lớp ${esc(me.lop)}. ${nameOf(rec.no)}</h2><div class="g2"><div class="big"><div class="ring" aria-label="${fmt(d)} trên ${fmt(full())} điểm"><b>${fmt(d)}</b><span>/ ${fmt(full())} điểm</span></div><h2>${say}</h2></div>
+  page(`<h2 class="c">${esc(me.ten)}, lớp ${esc(me.lop)}. ${nameOf(noOf(rec))}</h2><div class="g2"><div class="big"><div class="ring" aria-label="${fmt(d)} trên ${fmt(full())} điểm"><b>${fmt(d)}</b><span>/ ${fmt(full())} điểm</span></div><h2>${say}</h2></div>
   <div><div class="card sc">${sk.map(x=>`<div class="sk"><b>${x.n}</b><div class="seg" aria-hidden="true">${Array.from({length:x.all},(_,i)=>`<i class="${i<x.ok?"on":""}"></i>`).join("")}</div><span class="v">${fmt(x.ok*MARK)} <small>/ ${fmt(x.all*MARK)}</small></span></div>`).join("")}</div>
   <div class="say"><span aria-hidden="true">🎤</span><div>Còn điểm kĩ năng nói chưa cộng vào, em nhé!<br>(Điểm nói là ${fmt(NOI[grade()])} điểm)</div></div></div></div>
   ${isNew?'<div class="send" id="sd" role="status"></div>':""}
